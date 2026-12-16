@@ -235,7 +235,7 @@
           <div class="tl b"><h3 id="lobB"></h3><div id="lobBP"></div></div>
         </div>
         <p class="help">Players take turns in the order shown. Click a name to move them to the other team; × removes them.</p>
-        <div class="pinBox">Want a judge? Join on a phone, tap <b style="font-size:inherit;letter-spacing:0">I'm the host</b>, and enter PIN <b id="pinShow">····</b>. The host sees the answers and can overrule a call. The game runs fine without one.</div>
+        <div class="pinBox">Want a judge? Join on a phone, tap <b style="font-size:inherit;letter-spacing:0">I'm the host</b>, and enter PIN <b id="pinShow" style="cursor:pointer" title="Click to show for 5 seconds">····</b>. The host sees the answers and can overrule a call. The game runs fine without one.</div>
       </div>
     </div>
   </div>
@@ -256,11 +256,19 @@
 
   <div class="card">
     <h2>Survey questions</h2>
-    <textarea id="qtext" spellcheck="false"></textarea>
-    <p class="help">One question per line: <code>Question | Answer 30 | Answer 22 | …</code> (up to 8 answers). Add other ways to say an answer with slashes: <code>Lights/Christmas lights 24</code>. Typos and plurals are matched automatically. Edits are saved in this browser.</p>
+    <p style="margin:0;font-size:16px" id="qsum"></p>
+    <p class="help">Hidden so nobody reads the answers while they join. Each game skips questions you’ve already played until they’ve all been used.</p>
     <div class="actions" style="margin-top:10px">
-      <button class="btn alt" id="resetQs">Restore built-in questions</button>
-      <button class="btn alt" id="showSheet">Host answer sheet</button>
+      <button class="btn alt" id="toggleQs">🙈 Show questions (spoilers!)</button>
+      <button class="btn alt" id="resetUsed">Reset played questions</button>
+    </div>
+    <div id="qbox" class="hidden" style="margin-top:14px">
+      <textarea id="qtext" spellcheck="false"></textarea>
+      <p class="help">One question per line: <code>Question | Answer 30 | Answer 22 | …</code> (up to 8 answers). Add other ways to say an answer with slashes: <code>Lights/Christmas lights 24</code>. Typos and plurals are matched automatically. Edits are saved in this browser.</p>
+      <div class="actions" style="margin-top:10px">
+        <button class="btn alt" id="resetQs">Restore built-in questions</button>
+        <button class="btn alt" id="showSheet">Host answer sheet</button>
+      </div>
     </div>
     <div class="err" id="qerr"></div>
   </div>
@@ -330,7 +338,7 @@
 'use strict';
 /* Holiday Feud — the TV runs the game; phones buzz, type answers, and choose play or pass.
    An optional host (phone or laptop window) can overrule calls. Connections work the same as Snow Day / Crunch Games. */
-var VER = '2';
+var VER = '3';
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function nk() { return Math.random().toString(36).slice(2, 8); }
@@ -363,7 +371,66 @@ var BUILTIN = [
 'Name a Christmas song everyone knows | Jingle Bells 34 | Silent Night 16 | Rudolph/Rudolph the Red-Nosed Reindeer 14 | White Christmas 12 | Let It Snow 9 | Deck the Halls 7 | Frosty/Frosty the Snowman 5',
 'Name something you do the day after Christmas | Return gifts/Returns/Exchange gifts 30 | Leftovers/Eat leftovers/Eat 26 | Sleep/Sleep in/Nap/Rest 16 | Shop/Shopping/Sales 12 | Take down decorations/Clean up/Clean 8 | Work/Go back to work 5',
 'Name something that gets tangled | Christmas lights/Lights 46 | Headphones/Earbuds 20 | Hair 14 | Chargers/Phone charger/Cords/Cables 10 | Yarn/String 6 | Hose/Garden hose 4',
-'Name a reason Santa might skip your house | Naughty/Bad/Naughty list 44 | No chimney/Chimney 18 | No cookies/Cookies 14 | Dog/Dogs/Guard dog 10 | Stayed up/Awake/Not asleep 8 | Weather/Bad weather/Fog/Storm 6'
+'Name a reason Santa might skip your house | Naughty/Bad/Naughty list 44 | No chimney/Chimney 18 | No cookies/Cookies 14 | Dog/Dogs/Guard dog 10 | Stayed up/Awake/Not asleep 8 | Weather/Bad weather/Fog/Storm 6',
+"Name something you leave out for Santa | Cookies 52 | Milk 30 | Carrots/Carrot/Food for the reindeer 10 | A note/Letter 4 | Beer/Eggnog/Drink 2",
+"Name a Christmas movie | Elf 26 | Home Alone 22 | A Christmas Story 16 | The Grinch/How the Grinch Stole Christmas 12 | It's a Wonderful Life 8 | Christmas Vacation/National Lampoon's Christmas Vacation 6 | Die Hard 5 | The Polar Express/Polar Express 3",
+"Name something that's hard to wrap | A bike/Bicycle 30 | A ball/Basketball/Football 22 | Clothes/Shirt/Sweater 14 | Stuffed animal/Teddy bear 10 | A puppy/Pet/Dog 8 | Bottle/Wine bottle 6 | Lamp 4",
+"Name a job Santa's elves have | Making toys/Toy maker/Build toys 44 | Wrapping presents/Wrapping/Wrap gifts 22 | Feeding the reindeer/Reindeer care 12 | Checking the list/Naughty list 10 | Loading the sleigh/Sleigh 6 | Baking cookies/Baking 4",
+"Name something that's red and green | Christmas/Christmas decorations 28 | Christmas tree/Tree 20 | Elf/Elves 14 | Holly 12 | Watermelon 10 | Wreath/Wreaths 8 | Peppers/Pepper 6",
+"Name a reason a Christmas tree might fall over | Pet/Cat/Dog 40 | Kids/Children 22 | Bad stand/Stand 16 | Too heavy/Top heavy/Too big 10 | Somebody bumped it/Bumped 8 | Earthquake 4",
+"Name something people buy at the last minute before Christmas | Gifts/Presents 36 | Gift cards/Gift card 26 | Wrapping paper/Wrap/Tape 14 | Batteries 10 | Food/Groceries 8 | Cards/Christmas cards 6",
+"Name a food people make only during the holidays | Cookies/Christmas cookies 30 | Fudge 18 | Eggnog 14 | Fruitcake 12 | Ham 10 | Pie/Pies 8 | Lefse 4",
+"Name something you put on a gingerbread house | Candy 34 | Frosting/Icing 28 | Gumdrops/Gum drops 14 | Candy canes 10 | Sprinkles 6 | Peppermints/Mints 4",
+"Name something you see in a nativity scene | Baby Jesus/Jesus 40 | Mary 20 | Joseph 12 | Wise men/Three kings/Magi 10 | Shepherds 8 | Animals/Sheep/Donkey/Cow 6 | Star/Angel 4",
+"Name a reason someone might return a gift | Wrong size/Doesn't fit/Size 46 | Don't like it/Ugly 26 | Already have one/Duplicate 14 | Broken/Damaged 8 | Want the money/Cash 6",
+"Name something people do at a Christmas party | Eat 30 | Drink 24 | Gift exchange/White elephant/Swap gifts 16 | Sing carols/Sing/Karaoke 12 | Dance 8 | Play games/Games 6",
+"Name something you'd find in Santa's workshop | Toys 46 | Elves 28 | Tools/Hammer 10 | Wrapping paper/Gifts/Presents 8 | Santa 4 | Mrs. Claus/Mrs Claus 4",
+"Name something cold | Ice 34 | Snow 28 | Ice cream 14 | Freezer/Fridge 10 | Winter 8 | My feet/Feet/Hands 6",
+"Name something you need to build a snowman | Snow 42 | Carrot/Carrot nose 22 | Coal/Rocks/Buttons 12 | Hat/Top hat 10 | Scarf 8 | Sticks/Arms/Branches 6",
+"Name something you'd hate to find under the Christmas tree | Coal 34 | Socks 20 | Fruitcake 14 | Nothing/No presents 12 | Bills/A bill 8 | Ugly sweater 6 | Puddle/Dog pee 6",
+"Name something people watch on TV on Thanksgiving or Christmas | Football 44 | Parade/Macy's parade 20 | Christmas movies/Movies 16 | Dog show 8 | Basketball/NBA 6 | The yule log/Fireplace 4",
+"Name a reason the power might go out in winter | Snowstorm/Storm/Blizzard 42 | Ice/Ice storm 20 | Wind 14 | Tree fell/Trees on lines/Power lines 12 | Too many lights/Christmas lights 8 | Car crash/Accident 4",
+"Name something you'd find in a winter emergency car kit | Blanket/Blankets 34 | Flashlight 18 | Shovel 14 | Water 10 | Snacks/Food 10 | Ice scraper/Scraper 8 | Jumper cables 6",
+"Name something that gets you in the holiday spirit | Christmas music/Music/Carols 40 | Lights/Christmas lights 18 | Snow 14 | Christmas movies/Movies 12 | Decorating/Decorations 8 | Baking/Cookies 6",
+"Name a popular New Year's resolution | Lose weight/Diet 40 | Exercise/Work out/Go to the gym 26 | Save money 12 | Quit smoking 10 | Eat healthy 6 | Read more 4",
+"Name something people do on a snow day | Sled/Sledding 28 | Build a snowman/Snowman 22 | Sleep in/Sleep 16 | Shovel 12 | Hot chocolate/Cocoa 10 | Snowball fight 8 | Watch movies/TV 4",
+"Name a place you'd go ice fishing | A lake/Lake 50 | Mille Lacs 18 | Minnesota 12 | Canada 8 | A pond/Pond 6 | Alaska 4",
+"Name something Minnesotans say | Oh ya/Ya/Ope 34 | You betcha/Betcha 24 | Uff da 18 | Don't ya know 10 | Hotdish 6 | Holy buckets 6",
+"Name a food you'd bring to a potluck | Hotdish/Casserole 34 | Bars/Brownies/Dessert 18 | Salad/Jello salad 14 | Chips and dip/Chips/Dip 12 | Meatballs 8 | Deviled eggs 6 | Chili 4",
+"Name something you put on a hot dog | Ketchup 34 | Mustard 28 | Relish 14 | Onions 10 | Chili 6 | Cheese 4 | Sauerkraut 4",
+"Name a pizza topping | Pepperoni 44 | Sausage 18 | Mushrooms 12 | Cheese/Extra cheese 8 | Onions 6 | Peppers/Green peppers 5 | Pineapple 4 | Olives 3",
+"Name a breakfast food | Eggs 32 | Bacon 22 | Pancakes 16 | Cereal 12 | Toast 8 | Waffles 6 | Oatmeal 4",
+"Name something people do in the car while stuck in traffic | Listen to music/Music/Radio/Sing 34 | Text/Phone/Talk on the phone 24 | Honk 14 | Eat 10 | Swear/Yell 8 | Pick their nose 6",
+"Name something that has wheels | Car 46 | Bike/Bicycle 18 | Truck 12 | Skateboard 8 | Wagon 6 | Shopping cart 4 | Stroller 4",
+"Name a reason you'd be late for work | Traffic 44 | Overslept/Alarm didn't go off/Slept in 30 | Car trouble/Car broke down/Flat tire 12 | Kids 6 | Weather/Snow 6",
+"Name something that makes a lot of noise | Baby/Kids 28 | Dog/Dogs 16 | Fireworks 14 | Train 12 | Alarm/Alarm clock 10 | Vacuum 8 | Thunder 6",
+"Name a household chore people hate | Dishes 36 | Laundry 22 | Cleaning the bathroom/Bathroom/Toilet 18 | Vacuuming/Vacuum 10 | Taking out the trash/Trash/Garbage 8 | Dusting 4",
+"Name something you'd find in a junk drawer | Batteries 26 | Pens/Pencils 22 | Rubber bands 14 | Tape 12 | Keys 10 | Scissors 8 | Takeout menus/Menus 6",
+"Name something a dog does that a cat doesn't | Bark 44 | Fetch/Play fetch 22 | Go for walks/Walk 14 | Wag its tail/Wag 10 | Slobber/Drool 6",
+"Name something people do on their phone in the bathroom | Scroll/Social media/Facebook/Instagram 38 | Play games/Games 22 | Text 18 | Read/News/Email 12 | Call/Talk 6",
+"Name a reason you'd wake up in the middle of the night | Bathroom/Pee/Have to go 46 | Noise 16 | Kids/Baby 12 | Bad dream/Nightmare 10 | Hungry/Snack 8 | Too hot 4",
+"Name something you take on a road trip | Snacks/Food 38 | Music/Playlist 18 | Pillow 12 | Phone charger/Charger 10 | Water/Drinks 10 | Map/GPS 6 | Kids 4",
+"Name something people are afraid of | Spiders 32 | Snakes 22 | Heights 18 | The dark/Dark 10 | Clowns 8 | Death/Dying 6 | Public speaking 4",
+"Name something you do before you go to bed | Brush teeth/Brush your teeth 46 | Pray 12 | Read 12 | Shower/Bath 10 | Lock the doors/Lock up 8 | Set alarm 6",
+"Name a famous Minnesota landmark | Mall of America 46 | Paul Bunyan/Babe the Blue Ox 14 | Spoonbridge and Cherry/Spoon and cherry 10 | Lake Superior/North Shore 10 | Mississippi headwaters/Itasca 8 | Split Rock Lighthouse 6",
+"Name something people do at a wedding | Dance 38 | Eat 22 | Drink 16 | Cry 10 | Toast/Speeches 8 | Catch the bouquet 4",
+"Name something a teenager does that drives their parents crazy | On their phone/Phone 40 | Talk back/Attitude 18 | Messy room 14 | Stay out late/Curfew 12 | Sleep all day/Sleep late 10 | Eat everything 6",
+"Name something you'd see at a hockey game | Fights/Fight 30 | Players 18 | Puck 14 | Zamboni 12 | Goalie 10 | Ice 8 | Jumbotron/Kiss cam 6",
+"Name something people do when they first get to work | Drink coffee/Coffee 46 | Check email/Email 26 | Turn on computer/Log in 12 | Chat/Say hi/Talk 8 | Go to the bathroom 4",
+"Name something you can't do with a cast on your arm | Swim 36 | Write 22 | Shower/Bathe 14 | Play sports/Sports 12 | Drive 10 | Scratch 6",
+"Name a kind of cookie | Chocolate chip 46 | Sugar 16 | Oatmeal raisin/Oatmeal 12 | Peanut butter 10 | Snickerdoodle 8 | Gingerbread 4 | Oreo 4",
+"Name something you'd hear at a hockey arena | Horn/Goal horn 28 | Organ/Music 20 | Cheering/Crowd 18 | Skates 12 | Whistle 10 | Boos/Booing 6",
+"Name something people decorate for the holidays | Tree/Christmas tree 40 | House 22 | Yard/Lawn 12 | Mantle/Fireplace 10 | Door/Front door 8 | Windows 6",
+"Name something in your house that beeps | Microwave 38 | Smoke detector/Smoke alarm 24 | Alarm clock 14 | Oven/Stove 10 | Dishwasher/Washer/Dryer 8 | Phone 6",
+"Name something that gets lost in the couch | Remote/TV remote 42 | Change/Coins/Money 24 | Phone 12 | Keys 10 | Food/Crumbs/Popcorn 8 | Socks 4",
+"Name a game people play at family gatherings | Cards 30 | Charades 16 | Monopoly 12 | Board games 12 | Pictionary 10 | Bingo 8 | Uno 6 | Family Feud 4",
+"Name a gift that's easy to buy for a dad | Tools 30 | Tie 20 | Socks 14 | Gift card 12 | Shirt 10 | Wallet 8 | Golf balls/Golf 6",
+"Name a gift that's easy to buy for a mom | Jewelry 30 | Flowers 18 | Candle/Candles 14 | Perfume 12 | Gift card 10 | Spa day/Massage 8 | Pajamas 6",
+"Name something that happens when you eat too much | Stomachache/Stomach ache 34 | Fall asleep/Nap/Tired 26 | Gain weight 14 | Unbutton your pants/Loosen your belt 12 | Heartburn 8 | Throw up 4",
+"Name a word that rhymes with \"snow\" | Go 26 | Blow 18 | Row 14 | Toe 12 | Show 10 | Low 8 | Know/No 6",
+"Name something you'd see at a winter carnival | Ice sculptures 34 | Snow sculptures 18 | Ice castle 14 | Sledding/Slides 12 | Hot chocolate/Cocoa 10 | Ice skating/Skating 8",
+"Name something you buy at a gas station | Gas 44 | Snacks/Chips/Candy 20 | Drinks/Pop/Soda 14 | Coffee 10 | Lottery tickets/Scratchers 6 | Cigarettes 4",
+"Name a reason people go to the Mall of America | Shopping 50 | Rides/Nickelodeon Universe/Amusement park 22 | Food/Eat 10 | Walk 8 | Aquarium/Sea Life 6 | Movies 4"
 ].join('\n');
 function parseQuestions(text) {
   var out = [], errs = [];
@@ -784,10 +851,10 @@ function push() {
 setInterval(function () { if (mode === 'tv' && S) push(); }, 3000);  /* keeps every phone in sync even if one message got lost */
 
 /* ---------------- setup screen ---------------- */
-var qrFor = '';
+var qrFor = '', pinVisible = false, pinT = 0;
 function renderSetup() {
   if (qrFor !== code && code) { qrFor = code; var svg = qrSVG(joinURL()); $('qrBig').innerHTML = svg; $('miniQR').innerHTML = svg + '<div>Join<b>' + code + '</b></div>'; }
-  $('codeBig').textContent = code || '····'; $('pinShow').textContent = pin || '····';
+  $('codeBig').textContent = code || '····'; $('pinShow').textContent = pinVisible ? pin : '•••• (click to show)';
   $('lobA').textContent = S.teams[0].name; $('lobB').textContent = S.teams[1].name;
   [0, 1].forEach(function (t) {
     var ps = roster(t);
@@ -805,17 +872,24 @@ document.addEventListener('click', function (e) {
   if (m) { var p = findP(m.getAttribute('data-move')); if (p) { p.t = 1 - p.t; render(); } }
 });
 
+function usedList() { try { return JSON.parse(store.get('hfeud_used') || '[]') || []; } catch (e) { return []; } }
 function validate() {
-  var r = parseQuestions($('qtext').value);
+  var r = parseQuestions($('qtext').value), used = usedList();
   $('qerr').textContent = r.errs.join('\n') + (r.qs.length ? '' : (r.errs.length ? '\n' : '') + 'Add at least one question.');
+  var fresh = r.qs.filter(function (q) { return used.indexOf(q.q) < 0; }).length;
+  if ($('qsum')) $('qsum').innerHTML = '<b>' + r.qs.length + '</b> questions loaded · <b>' + fresh + '</b> not played yet';
   return r.qs;
 }
 function startGame() {
   var qs = validate(); if (!qs.length) return;
   var n = Math.max(1, Math.min(+$('numRounds').value || 5, qs.length));
   var mults = $('mults').value.split(/[ ,]+/).map(Number).filter(function (x) { return x > 0; });
-  var pool = qs.slice();
+  /* skip questions already played on this TV until there aren't enough left */
+  var used = usedList(), pool = qs.filter(function (q) { return used.indexOf(q.q) < 0; });
+  if (pool.length < n) { used = []; pool = qs.slice(); }
   if ($('shuffle').checked) for (var i = pool.length - 1; i > 0; i--) { var j = Math.random() * (i + 1) | 0, t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+  pool.slice(0, n).forEach(function (q) { used.push(q.q); });
+  store.set('hfeud_used', JSON.stringify(used));
   S.rounds = pool.slice(0, n).map(function (q, i) { return { q: q.q, answers: q.answers, mult: mults[Math.min(i, mults.length - 1)] || 1 }; });
   S.secs = Math.max(10, Math.min(120, +$('secs').value || 25));
   S.teams[0].score = 0; S.teams[1].score = 0; S.started = true; S.over = false; S.line = [0, 0];
@@ -933,11 +1007,14 @@ function tvStart() {
   var su = null; try { su = JSON.parse(store.get('hfeud_setup') || 'null'); } catch (e) {}
   if (su) { $('numRounds').value = su.n; $('mults').value = su.m; $('shuffle').checked = su.sh; if (su.s) $('secs').value = su.s; }
   $('teamA').value = S.teams[0].name; $('teamB').value = S.teams[1].name;
-  var qs = store.get('hfeud_questions'); if (qs && qs.indexOf('Ornaments 36 | Lights 24') >= 0) qs = null;   /* upgrade untouched v1 questions to the ones with alternate answers */
-  $('qtext').value = qs || BUILTIN; store.set('hfeud_qver', '2');
-  $('qtext').addEventListener('input', function () { store.set('hfeud_questions', $('qtext').value); validate(); });
+  var qs = store.get('hfeud_qedited') === '1' ? store.get('hfeud_questions') : null;   /* untouched = always the newest built-in set */
+  $('qtext').value = qs || BUILTIN;
+  $('qtext').addEventListener('input', function () { store.set('hfeud_questions', $('qtext').value); store.set('hfeud_qedited', '1'); validate(); });
+  $('pinShow').onclick = function () { pinVisible = true; render(); clearTimeout(pinT); pinT = setTimeout(function () { pinVisible = false; render(); }, 5000); };
+  $('toggleQs').onclick = function () { var h = $('qbox').classList.toggle('hidden'); $('toggleQs').textContent = h ? '🙈 Show questions (spoilers!)' : '🙈 Hide questions'; };
+  $('resetUsed').onclick = function () { if (confirm('Make every question available again?')) { store.set('hfeud_used', '[]'); validate(); } };
   ['teamA', 'teamB'].forEach(function (id, t) { $(id).addEventListener('input', function () { S.teams[t].name = cleanName($(id).value) || (t ? 'Right Team' : 'Left Team'); render(); }); });
-  $('resetQs').onclick = function () { if (confirm('Replace your questions with the built-in set?')) { $('qtext').value = BUILTIN; store.set('hfeud_questions', BUILTIN); validate(); } };
+  $('resetQs').onclick = function () { if (confirm('Replace your questions with the built-in set?')) { $('qtext').value = BUILTIN; store.set('hfeud_questions', ''); store.set('hfeud_qedited', ''); validate(); } };
   $('startBtn').onclick = function () { ac(); if (S.started && !S.over && !confirm('Start a new game? Scores go back to 0 (players stay).')) return; startGame(); };
   $('resumeBtn').onclick = function () { ac(); showBoard(); };
   $('showSheet').onclick = function () {
